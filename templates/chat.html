@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>צ'אטבוט - שוק הון</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <a href="/" class="back-btn">←</a>
+            <h1>צ'אטבוט שוק הון 🤖</h1>
+            <div class="spacer"></div>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot-message">
+                <p>שלום! 👋 אני כאן כדי לעזור לך ללמוד על שוק הון. שאל אותי כל שאלה!</p>
+            </div>
+        </div>
+        
+        <div class="chat-input-section">
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="questionInput" 
+                    placeholder="הקלד שאלתך כאן..."
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button onclick="sendQuestion()" class="send-btn">שלח</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function sendQuestion() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            // הוסף את השאלה לצ'אט
+            addMessageToChat(question, 'user');
+            input.value = '';
+            
+            // שלח לשרת
+            fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ question: question })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    addMessageToChat(data.answer, 'bot');
+                } else {
+                    addMessageToChat(data.message, 'bot-error');
+                }
+            })
+            .catch(error => {
+                addMessageToChat('שגיאה בשליחת השאלה. נסה שוב.', 'bot-error');
+                console.error('Error:', error);
+            });
+        }
+        
+        function addMessageToChat(message, sender) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            messageDiv.innerHTML = `<p>${escapeHtml(message)}</p>`;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendQuestion();
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
